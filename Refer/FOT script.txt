@@ -1,0 +1,1228 @@
+'-------------------------------------------------------------------------------
+'-- VBS script file
+'-- Created on 10/06/2025 10:53:06
+'-- Author: 
+'-- Comment: 
+'-------------------------------------------------------------------------------
+Option Explicit  'Forces the explicit declaration of all the variables in a script.
+
+Dim iPara : iPara = 1
+Dim sPathDocuments : sPathDocuments = CurrentScriptPath
+' Declare global variables so they can be used later in other scripts
+Dim SelectedFeature as string
+Dim FeatureValue as string
+Dim user_input_grp,poi_channel
+Dim sSelectedFeature, kpi_number, obstacle_number, obstacle_group1, obstacle_group2, obstacle_group3, src_grp_tgt, src_chn_tgt, src_grp_sv, src_chn_sv, src_grp, src_chn
+If Not Iteminfoget("Mobileye_Version") Then
+  Call GlobalDim("Mobileye_Version")
+End If
+
+' Show the dialog (replace "MyADASDialog" with your .sud file name)
+If SudDlgShow("Feature_Selection", sPathDocuments & "ADAS_Feature_List_Selection.sud", iPara) = "IDOk" Then
+    
+
+    Select Case iPara
+        Case 1 : sSelectedFeature = "TSR"
+        Case 2 : sSelectedFeature = "ACC"
+        Case 3 : sSelectedFeature = "iACC"
+        Case 4 : sSelectedFeature = "iSA"
+        Case 5 : sSelectedFeature = "AEB"
+        Case 6 : sSelectedFeature = "FCW"
+        Case 7 : sSelectedFeature = "LCF/DLO"
+        Case 8 : sSelectedFeature = "SPA/NP"
+        Case 9 : sSelectedFeature = "ALC"
+        Case 10 : sSelectedFeature = "LDW"
+        Case 11 : sSelectedFeature = "LKA"
+        Case 12 : sSelectedFeature = "ELK"
+        Case 13 : sSelectedFeature = "HBA"
+        Case 14 : sSelectedFeature = "DMS"
+        Case 15 : sSelectedFeature = "BSD"
+        Case 16 : sSelectedFeature = "DOA"
+        Case 17 : sSelectedFeature = "RCTA/B"
+        Case 18 : sSelectedFeature = "APA"
+        Case 19 : sSelectedFeature = "ARA"
+        Case Else : sSelectedFeature = "Unknown selection"
+    End Select
+
+    Call MsgBoxDisp("You selected: " & sSelectedFeature, , , , 5)
+Else
+    MsgBox "No selection made. Script terminated."
+    
+
+End If
+
+Call load_input_file()    'get the file from user 
+Call get_kpi_number()     'get KPI number from user
+'if user cancels
+if kpi_number = -1 then   'if user cancels the input box, exit subroutine
+  exit sub
+end if
+Call display_view_tab()    'load the appropriate layout in View tab and go to View tab
+Call create_calculated_channel_group()  'create KPI group and KPI channels
+Call create_user_input_grp()            'create user input group
+Call get_poi()                          'get POI from user and save the entered POIs in the file as channels
+Call get_obstacle_number()
+Call get_mobileye_version()
+'Call calculate_KPIs_speed()
+'Call calculate_KPIs_distance()
+'Call calculate_KPIs_accel()
+'Call calculate_KPIs_jerk()
+
+'======================================================================================================================
+Sub load_input_file()           'get the file from user  
+
+  If FileDlgShow(DataReadPath, "TDM Files,*.tdm|TDMS Files,*.tdms|MF4 Files,*.mf4", "Select Input Data File", False)= "IDOk" then
+'      
+    If UBound(FileDlgNameList) >= 0 Then    'if file is selected, FileDlgNameList receives a field with all selected files including the path.
+'        selFile = FileDlgNameList(0)
+      Call DataFileLoad(FileDlgNameList(0)) 'load the selected file
+    end if
+  end if
+  
+end sub
+'=======================================================================================================================
+'get KPI number from user
+Sub get_kpi_number()
+
+  Do
+    kpi_number = InputBox("Please enter the KPI number under analysis", "KPI Number")     'pop-up to receive user input
+    
+    If kpi_number = "" Then                                                             'in case the inputbox is closed or cancelled
+        MsgBox "User cancelled input. Script terminated."
+        kpi_number = -1       ' Exit the script or function safely
+        exit sub
+    End If
+
+    isValid = IsValidKpi(kpi_number)     'check the validity of the input entered by the user
+    
+    If Not isValid Then
+    
+        MsgBox "Invalid input. Please enter a positive integer number, between 0 and 50"     
+      
+    End If
+      
+  Loop Until isValid                                            'loop until valid input is received from user
+  
+  if kpi_number < 10 then
+    kpi_number = Cstr(kpi_number)                                 'convert to string
+    kpi_number = sSelectedFeature &"_KPI_00" & kpi_number                   'append the feature with the KPI number to achieve standard format 
+  else
+    kpi_number = Cstr(kpi_number)                                 'convert to string
+    kpi_number = sSelectedFeature &"_KPI_0" & kpi_number    
+  end if
+  
+end sub
+'====================================================================================================
+Function IsValidKpi(input)                                             'check the validity of the kpi number entered by the user
+      IsValidKpi = IsNumeric(input) And (Int(input) = CDbl(input)) And (CDbl(input) > 0 And CDbl(input) < 51)
+
+End Function
+
+'====================================================================================================
+Sub display_view_tab(sSelectedFeature)  'display View Tab to user
+
+  Dim layoutPath
+'  layoutPath = CurrentScriptPath & "ACC_FOT_JSW.TDV"   ' full path to your .TDR file. Will depend on feature selected.
+
+  Select Case sSelectedFeature
+      Case "ACC"
+          layoutPath = sPathDocuments & "Layouts\ACC_Layout.tdv"
+      Case "iACC"
+          layoutPath = sPathDocuments & "Layouts\iACC_Layout.tdv"
+      Case "iSA"
+          layoutPath = sPathDocuments & "Layouts\iSA_Layout.tdv"
+      Case "TSR"
+          layoutPath = sPathDocuments & "Layouts\TSR_Layout.tdv"
+      Case "AEB"
+          layoutPath = sPathDocuments & "Layouts\AEB_Layout.tdv"
+      Case "FCW"
+          layoutPath = sPathDocuments & "Layouts\FCW_Layout.tdv"
+      Case "LCF/DLO"
+          layoutPath = sPathDocuments & "Layouts\FCW_Layout.tdv"
+      Case "SPA/NP"
+          layoutPath = sPathDocuments & "Layouts\SPA_Layout.tdv"
+      Case "HBA"
+          layoutPath = sPathDocuments & "Layouts\HBA_Layout.tdv"
+      Case "LKA"
+          layoutPath = sPathDocuments & "Layouts\LKA_Layout.tdv"
+      Case "LDW"
+          layoutPath = sPathDocuments & "Layouts\LDW_Layout.tdv"
+      Case "ELK"
+          layoutPath = sPathDocuments & "Layouts\ELK_Layout.tdv"
+      Case "DMS"
+          layoutPath = sPathDocuments & "Layouts\DMS_Layout.tdv"
+      Case "APA"
+          layoutPath = sPathDocuments & "Layouts\APA_Layout.tdv"
+      Case "ARA"
+          layoutPath = sPathDocuments & "Layouts\ARA_Layout.tdv"
+      Case "RCTA/B"
+          layoutPath = sPathDocuments & "Layouts\RCTA_Layout.tdv"
+      Case "DOA"
+          layoutPath = sPathDocuments & "Layouts\DOA_Layout.tdv"
+      Case "BSD"
+          layoutPath = sPathDocuments & "Layouts\BSD_Layout.tdv"
+      Case Else
+          layoutPath = sPathDocuments & "Layouts\Default_Layout.tdv"
+          
+   End Select
+  
+' Load layout (only if the file exists)
+  If FileExist(layoutPath) Then
+      Call View.LoadLayout(layoutPath)
+  Else
+      MsgBox "Layout file not found: " & layoutPath
+      Exit Sub
+  End If
+  
+'  Call View.LoadLayout(layoutPath)                    'load the layout of selected feature
+'  View.ActiveSheet.Name = "Sheet 1"                   
+  If View.Sheets.Count > 0 Then
+      Call View.Sheets(1).Activate                      'activate sheet 1    
+      View.Sheets(1).Name = CStr(sSelectedFeature)
+  End If
+  Call WndShow("VIEW","MAXIMIZE")                       'switch to View Tab  
+  Call InteractionOn("Proceed?")  'allow user to interact with DIAdem, pause the script execution
+  Call InteractionOff                                   'resume script after user clicks on Proceed with Analysis
+'  Dim sPathDocuments : sPathDocuments = CurrentScriptPath
+'  Call SudDlgShow("Interaction_Dialog_Box", sPathDocuments & "Interaction_dialog.sud")  'dialog box to prompt user to proceed with analysis
+end sub
+'====================================================================================================
+
+Sub create_user_input_grp()       'creates an group and channels that store the user inputs
+
+  dim timeChannel
+  
+  set timeChannel = Data.Root.ChannelGroups("Msg3").Channels("t")
+
+  if Data.Root.ChannelGroups.Exists("User Inputs") = FALSE then   'check if the user inputs channel grp is present
+  
+'    MsgBox "Group does not exist"
+  
+    set user_input_grp = Data.Root.ChannelGroups.Add("User Inputs")       'if not present create the grp
+
+    
+    set poi_channel = user_input_grp.Channels.Add("POI", DataTypeChnFloat64)   'create channel POI to store the time-range values entered by user
+        
+  
+  elseif Data.Root.ChannelGroups.Exists("User Inputs") = TRUE then  'if channel grp is present but channel not present then
+  
+'    MsgBox "Group exists"
+  
+    set user_input_grp = Data.Root.ChannelGroups("User Inputs")          
+  
+    if user_input_grp.Channels.Exists("POI") = FALSE then           'if channel does not exist, create the channel
+    
+      Call Data.Root.ChannelGroups("User Inputs").Channels.Add("POI", DataTypeChnFloat64)
+      
+'      MsgBox "Group exists but channel named POI doesnt"
+      
+      set poi_channel = user_input_grp.Channels("POI")
+      
+'      poi_channel.Values(1) = timeChannel.Values(1)
+'      poi_channel.Values(2) = timeChannel(timeChannel.Size)
+      
+    else
+    
+'      Data.Root.ChannelGroups("User Inputs").Channels.Add("POI")
+
+      set poi_channel = user_input_grp.Channels("POI")
+
+'      msgbox(poi_channel.Values(1))
+'      msgbox(poi_channel.Values(2))
+      
+'      MsgBox "Group and channel named POI exist"
+      
+
+      
+    end if
+    
+    
+  end if
+
+end sub
+
+'=================================================================================================================================================================
+Sub create_calculated_channel_group()
+
+Dim channelNamesarray_svspeed : channelNamesarray_svspeed = Array( _
+    "SV_Speed_POI1(kmph)", _
+    "SV_Speed_POI2(kmph)", _
+    "SV_Speed_Delta(kmph)",_
+    "SV_Speed_Avg(kmph)", _
+    "SV_Speed_Max(kmph)", _
+    "SV_Speed_Min(kmph)",_
+    "SV_Speed_Max_Delta(kmph)", _
+    "SV_Speed_Range1(kmph)",_
+    "SV_Speed_Range2(kmph)"_
+)    
+Dim channelNamesarray_setspeed : channelNamesarray_setspeed = Array( _
+    "Set_Speed_POI1(kmph)",_
+    "Set_Speed_POI2(kmph)",_
+    "Set_Speed_Delta(kmph)",_
+    "Set_Speed_Avg(kmph)", _
+    "Set_Speed_Max(kmph)",_
+    "Set_Speed_Min(kmph)",_
+    "Set_Speed_Max_Delta(kmph)"_
+)
+
+Dim channelNamesarray_icspeed : channelNamesarray_icspeed = Array( _
+    "IC_Speed_POI1(kmph)",_
+    "IC_Speed_POI2(kmph)", _
+    "IC_Speed_Delta(kmph)", _
+    "IC_Speed_Avg(kmph)", _
+    "IC_Speed_Max(kmph)", _
+    "IC_Speed_Min(kmph)",_
+    "IC_Speed_Max_Delta(kmph)", _
+    "IC_Speed_Range1(kmph)",_
+    "IC_Speed_Range2(kmph)",_
+    "IC_Speed_Max_Error(kmph)"_
+)
+
+Dim channelNamesarray_tvspeed : channelNamesarray_tvspeed = Array( _
+    "TV_Speed_POI1(kmph)",_
+    "TV_Speed_POI2(kmph)", _
+    "TV_Speed_Delta(kmph)",_
+    "TV_Speed_Avg(kmph)", _
+    "TV_Speed_Max(kmph)", _
+    "TV_Speed_Min(kmph)", _
+    "TV_Speed_Max_Delta(kmph)",_
+    "TV_Speed_Range1(kmph)",_
+    "TV_Speed_Range2(kmph)"_
+)
+
+Dim channelNamesarray_relspeed : channelNamesarray_relspeed = Array( _
+    "Rel_Speed_POI1",_
+    "Rel_Speed_POI2", _
+    "Rel_Speed_Delta", _
+    "Rel_Speed_Avg", _
+    "Rel_Speed_Max", _
+    "Rel_Speed_Min",_
+    "Rel_Speed_Max_Delta",_
+    "Rel_Speed_Range1(kmph)",_
+    "Rel_Speed_Range2(kmph)"_
+)
+
+Dim channelNamesarray_reldist : channelNamesarray_reldist = Array( _
+    "RangeX_POI1",_
+    "RangeX_POI2",_
+    "RangeX_Delta",_
+    "RangeX_Avg",_
+    "RangeX_Max", _
+    "RangeX_Min",_
+    "RangeX_Max_Delta",_
+    "RangeY_POI1",_
+    "RangeY_POI2",_
+    "RangeY_Delta",_
+    "RangeY_Avg",_
+    "RangeY_Max", _
+    "RangeY_Min",_
+    "RangeY_Max_Delta"_
+)
+
+Dim channelNamesarray_time : channelNamesarray_timegap = Array( _
+    "Timegap_POI1",_
+    "Timegap_POI2",_
+    "Timegap_Delta",_
+    "Timegap_Avg",_
+    "Timegap_Max",_
+    "Timegap_Min",_
+    "Timegap_Max_Delta"_
+    )
+
+Dim channelNamesarray_time : channelNamesarray_ttc = Array( _
+    "TTC_POI1",_
+    "TTC_POI2",_
+    "TTC_Delta",_
+    "TTC_Avg",_
+    "TTC_Max",_
+    "TTC_Min",_
+    "TTC_Max_Delta"_
+    )
+    
+'one element less (max_delta)
+Dim channelNamesarray_accelX_sv : channelNamesarray_accelX_sv = Array( _
+    "SV_AccelX_POI1",_
+    "SV_AccelX_POI2",_
+    "SV_AccelX_Avg", _
+    "SV_AccelX_Max", _
+    "SV_AccelX_Min"_
+    )
+'one element less (max_delta)
+Dim channelNamesarray_accelX_tv : channelNamesarray_accelX_tv = Array( _
+    "TV_Accel_POI1",_
+    "TV_Accel_POI2",_
+    "TV_Accel_Avg", _
+    "TV_Accel_Max", _
+    "TV_Accel_Min"_
+    )
+
+'need to add relative accel array
+Dim channelNamesarray_accelY : channelNamesarray_accelY = Array( _
+    "SV_AccelY_POI1",_
+    "SV_AccelY_POI2",_
+    "SV_AccelY_Avg", _
+    "SV_AccelY_Max", _
+    "SV_AccelY_Min"_
+    )
+
+Dim channelNamesarray_jerkX : channelNamesarray_jerkX = Array( _
+    "JerkX_POI1",_
+    "JerkX_POI2",_
+    "JerkX_RMS",_
+    "JerkX_MAV",_
+    "JerkX_Max",_
+    "JerkX_Min"_
+)
+
+Dim channelNamesarray_jerkY : channelNamesarray_jerkY = Array( _
+    "JerkY_POI1",_
+    "JerkY_POI2",_
+    "JerkY_RMS",_
+    "JerkY_MAV",_
+    "JerkY_Max",_
+    "JerkY_Min"_
+    )
+  
+  Dim i, channelName
+  
+  if Data.Root.ChannelGroups.Exists("KPIs") = FALSE then
+  
+    call data.Root.ChannelGroups.Add("KPIs")
+  
+  
+  end if
+
+  For i = LBound(channelNamesarray) To UBound(channelNamesarray)
+  
+    channelName = channelNamesarray(i)
+
+      if data.Root.ChannelGroups("KPIs").Channels.Exists(channelName) = FALSE then   'check if the channel grp is present
+  
+'    MsgBox "Group does not exist"
+  
+        call Data.Root.ChannelGroups("KPIs").Channels.Add(channelName,DataTypeChnFloat64)       'if not present create the channel
+        
+      end if
+      
+  next
+  
+if not data.Root.ChannelGroups.Exists("Calculated Channels") then
+
+  Call data.Root.ChannelGroups.Add("Calculated Channels")
+  Call data.Root.ChannelGroups("Calculated Channels").Channels.Add("Relative Speed")
+  Call data.Root.ChannelGroups("Calculated Channels").Channels.Add("Time Gap")
+  Call data.Root.ChannelGroups("Calculated Channels").Channels.Add("TTC")
+  Call data.Root.ChannelGroups("Calculated Channels").Channels.Add("SV_Filt_AccelX")
+  Call data.Root.ChannelGroups("Calculated Channels").Channels.Add("SV_Filt_AccelY")
+  
+  Call data.Root.ChannelGroups("Calculated Channels").Channels.Add("JerkX")
+  Call data.Root.ChannelGroups("Calculated Channels").Channels.Add("JerkY")
+  Call data.Root.ChannelGroups("Calculated Channels").Channels.Add("Absolute_JerkX")
+  Call data.Root.ChannelGroups("Calculated Channels").Channels.Add("Absolute_JerkY")
+  
+end if
+
+Call data.Root.ChannelGroups("KPIs").Activate
+
+end sub
+
+'========================================================================================================================================
+Sub Request_POI()
+
+    Dim isValid, poi1, poi2
+    
+    ' Request the 1st point of interest
+    Do
+        poi1 = InputBox("Please specify the first Point of Interest (POI1) in seconds:", "POI1", defaultPOI1)
+        
+        isValid = IsValidNumber(poi1)     'check the validity of the input entered by the user
+        If Not isValid Then
+        
+            MsgBox "Invalid input. Please enter a positive number, with a maximum of 2 decimal places."
+            
+        else
+        
+          poi_channel.Values(1) = Round(poi1,2)
+          
+        End If
+        
+    Loop Until isValid
+
+    ' Request the 2nd point of interest
+    Do
+        poi2 = InputBox("Please specify the second Point of Interest (POI2)(greater than lower bound of zone of interest T2)in seconds:", "POI2", defaultPOI2)
+
+        isValid = IsValidNumber(poi2)     'check the validity of the input entered by the user
+        
+        If Not isValid Then
+        
+            MsgBox "Invalid input. Please enter a positive number."
+            
+        else
+        
+          poi_channel.Values(2) = Round(poi2,2)
+          
+'          If poi_channel.Values(2) < roi_channel.Values(1) or poi_channel.Values(2) > roi_channel.Values(2) Then
+'              MsgBox "Warning: The POI2 falls outside (greater than) the specified zone of interest. Please check the value"
+'      '        Exit Sub
+'          End If
+
+        End If
+        
+    Loop Until isValid
+
+    ' Check if the first input is smaller than the second input
+
+'    MsgBox "You entered: " & poi1 & " and " & poi2
+
+end Sub
+
+'===============================================================================================================================================
+Function IsValidNumber(input)                                             'check the validity of the input entered by the user
+      IsValidNumber = IsNumeric(input) And input >= 0
+    'check if the input is a number between 0 and 600
+End Function
+
+'===============================================================================================================================================
+Sub get_obstacle_number()   'get obstacle number from user
+
+Dim default_value
+
+default_value = "1"
+
+obstacle_number = CStr(InputBox("Please specify Obstacle Number:", "Obstacle Number", default_value))
+
+end sub
+
+'===============================================================================================================================================
+Sub get_mobileye_version()
+
+'Dim Mobileye_Version
+
+'default_value = "6"
+if isempty(Mobileye_Version) then
+
+  Mobileye_Version = 6
+
+end if
+
+Mobileye_Version = CStr(InputBox("Please specify Mobileye Version:", "Mobileye Version", Mobileye_Version))
+
+    if Mobileye_Version = 6 then
+    
+      obstacle_group1 = CStr("ObstacleDataA" & obstacle_number)
+      obstacle_group2 = CStr("ObstacleDataB" & obstacle_number)
+      obstacle_group3 = CStr("ObstacleDataC" & obstacle_number)
+      set src_grp_tgt = data.Root.ChannelGroups(obstacle_group1)  'set source group for target data (Mobileye data)
+    
+    elseif Mobileye_Version = 8 then
+    
+'      obstacle_number = CStr("ObstacleDataA" & obstacle_number)
+'      set src_grp_tgt = data.Root.ChannelGroups(obstacle_number)  'set source gep for target data (Mobileye data)
+'      set src_grp_sv = data.Root.ChannelGroups("Msg3")    'set source grp for SV speed data (PCAN data)
+    
+    end if
+
+end sub
+'===============================================================================================================================================
+Sub calculate_KPIs_sv_speed()
+
+    dim grp, timeIndex(2)
+    
+      set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+'      set src_grp_tgt = data.Root.ChannelGroups(obstacle_group1)  'set source group for target data (Mobileye data)
+      set src_grp = data.Root.ChannelGroups("Msg3")    'set source grp for SV speed data (PCAN data)
+      set src_chn = src_grp.Channels("Msg3")
+   
+    poi1 = poi_channel.values(1)
+    poi2 = poi_channel.values(2)
+
+   
+  "SV_Speed_POI1"
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("SV_Speed_POI1").Values(1) = Round(ChD(timeIndex(0), src_grp.Name & "/" & src_chn.Name),2) 'set value in results grp
+
+  "SV_Speed_POI2"    
+  
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("SV_Speed_POI2").Values(1) = Round(ChD(timeIndex(1), src_grp.Name & "/" & src_chn.Name),2) 'set value in results grp
+
+  "SV_Speed_Delta"    
+  
+'    timeIndex = ChnFind("Round(Ch(""" & src_grp_sv_speed.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("SV_Speed_Delta").Values(1) =  result_grp.Channels("SV_Speed_POI2").Values(1) - result_grp.Channels("SV_Speed_POI1").Values(1)
+'       result_grp.Channels("SV_Speed_Delta").Values(1) =  result_grp.Channels("SV_Speed_POI2").Values(1) - result_grp.Channels("SV_Speed_POI1").Values(1)
+
+     Call ChnStatisticsChannelCalc(src_grp.Name & "/" & src_chn.Name, eStatsArithmeticMean + eStatsMinimum + eStatsMaximum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+
+
+    "SV_Speed_Avg"    'average GPS speed in between two POIs
+''     Call ChnStatisticsChannelCalc("Msg3/Speed", eStatsArithmeticMean, poi1, poi2, False, False, False, "NameName")
+'     Call ChnStatisticsChannelCalc(src_grp_sv.Name & "/" & src_nm_sv.Name, eStatsArithmeticMean, poi1, poi2, False, False, False, "NameName")
+'     MsgBox "Mean Speed = " & Round(StatsResult(eStatsArithmeticMean),2)
+     result_grp.Channels("SV_Speed_Avg").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+    
+    "SV_Speed_Max"    'Max. GPS speed in between two POIs
+'     Call ChnStatisticsChannelCalc(src_grp_sv.Name & "/" & src_nm_sv.Name, eStatsMaximum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("SV_Speed_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    
+    "SV_Speed_Min"    'Min. GPS speed in between two POIs
+'     Call ChnStatisticsChannelCalc(src_grp_sv.Name & "/" & src_nm_sv.Name, eStatsMinimum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("SV_Speed_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)
+    
+    "SV_Speed_Max_Delta"    'Max. variation in GPS speed in between two POIs
+     result_grp.Channels("SV_Speed_Max_Delta").Values(1) = result_grp.Channels("SV_Speed_Max").Values(1) - result_grp.Channels("SV_Speed_Min").Values(1)
+    
+    "SV_Speed_Range(kmph)"
+    Dim lowerBound, upperBound, rangeText
+    
+    lowerBound = Int(src_grp_sv_speed.Channels("Speed").Values(poi1) / 10) * 10   'get the lower end of range
+    upperBound = lowerBound + 10                                                  'get the upper end of range
+    rangeText = CStr(lowerBound) & " - " & CStr(upperBound)"                      
+    result_grp.Channels("SV_Speed_Range1").Values(1) = rangeText
+    
+    lowerBound = Int(src_grp_sv_speed.Channels("Speed").Values(poi2) / 10) * 10
+    upperBound = lowerBound + 10
+    rangeText = CStr(lowerBound) & " - " & CStr(upperBound)"
+    result_grp.Channels("SV_Speed_Range2").Values(1) = rangeText
+    
+
+end sub
+'===============================================================================================================================================
+Sub calculate_KPIs_set_speed()
+
+    dim timeIndex(2)    
+    set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+'    set src_grp_tgt = data.Root.ChannelGroups(obstacle_number)  'set source for target data (Mobileye data)
+
+'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    set src_grp = data.Root.ChannelGroups("")    'set source grp for set speed data (VCAN data)
+    set src_chn = src_grp.Channels("")
+'    set src_grp_ipc_speed = data.Root.ChannelGroups("")    'set source grp for set speed data (VCAN data)
+'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+    set src_grp_tgt = data.Root.ChannelGroups(obstacle_group1)  'set source group for target data (Mobileye data)
+'    set src_grp_sv = data.Root.ChannelGroups("Msg3")    'set source grp for SV speed data (PCAN data)
+'    set src_nm_sv = src_grp_sv.Channels("Msg3")
+
+    poi1 = poi_channel.values(1)
+    poi2 = poi_channel.values(2)
+
+    "Set_Speed_POI1(kmph)"
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("Set_Speed_POI1").Values(1) = Round(ChD(timeIndex(0), src_grp.Name & "/" & src_chn.Name),2) 'set value in results grp
+
+    
+    "Set_Speed_POI2(kmph)"  
+  
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("Set_Speed_POI2").Values(1) = Round(ChD(timeIndex(1), src_grp.Name & "/" & src_chn.Name),2) 'set value in results grp
+
+
+    "Set_Speed_Delta(kmph)"
+  result_grp.Channels("Set_Speed_Delta").Values(1) =  result_grp.Channels("Set_Speed_POI2").Values(1) - result_grp.Channels("Set_Speed_POI1").Values(1)
+
+   Call ChnStatisticsChannelCalc(src_grp.Name & "/" & src_chn.Name, eStatsArithmeticMean + eStatsMinimum + eStatsMaximum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+   result_grp.Channels("Set_Speed_Max").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+    "Set_Speed_Max(kmph)"
+
+     result_grp.Channels("Set_Speed_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    "Set_Speed_Min(kmph)"
+
+     result_grp.Channels("Set_Speed_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)  
+    
+    "Set_Speed_Max_Delta(kmph)",_
+    result_grp.Channels("Set_Speed_Max_Delta").Values(1) =  result_grp.Channels("Set_Speed_Max").Values(1) - result_grp.Channels("Set_Speed_Min").Values(1)
+ 
+    
+'================================================================================================================
+
+    set src_grp = data.Root.ChannelGroups("")    'set source grp for set speed data (VCAN data)
+    set src_chn = src_grp.Channels("")
+    "IC_Speed_POI1(kmph)",_
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("IC_Speed_POI1").Values(1) = Round(ChD(timeIndex(0), src_grp.Name & "/" & src_chn.Name),2) 'set value in results grp
+
+    "IC_Speed_POI2(kmph)"
+
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("IC_Speed_POI2").Values(1) = Round(ChD(timeIndex(1), src_grp.Name & "/" & src_chn.Name),2) 'set value in results grp
+
+    "IC_Speed_Delta(kmph)"
+    result_grp.Channels("IC_Speed_Delta").Values(1) =  result_grp.Channels("IC_Speed_POI2").Values(1) - result_grp.Channels("IC_Speed_POI1").Values(1)
+
+    Call ChnStatisticsChannelCalc(src_grp.Name & "/" & src_chn.Name, eStatsArithmeticMean + eStatsMinimum + eStatsMaximum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+
+    "IC_Speed_Avg(kmph)"
+'     Call ChnStatisticsChannelCalc(, eStatsArithmeticMean, poi1, poi2, False, False, False, "NameName")
+'     MsgBox "Mean Speed = " & Round(StatsResult(eStatsArithmeticMean),2)
+     result_grp.Channels("IC_Speed_Avg").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+    "IC_Speed_Max(kmph)"
+'     Call ChnStatisticsChannelCalc(, eStatsMaximum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("IC_Speed_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    "IC_Speed_Min(kmph)"
+'     Call ChnStatisticsChannelCalc(, eStatsMinimum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("IC_Speed_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)  
+    "IC_Speed_Delta_Max(kmph)"
+     result_grp.Channels("IC_Speed_Delta_Max").Values(1) =  result_grp.Channels("IC_Speed_Max").Values(1) - result_grp.Channels("IC_Speed_Min").Values(1)
+
+ 
+    Dim lowerBound, upperBound, rangeText
+        "IC_Speed_Range1(kmph)"
+    lowerBound = Int(src_grp_ipc_speed.Channels("").Values(poi1) / 10) * 10
+    upperBound = lowerBound + 10
+    rangeText = CStr(lowerBound) & " - " & CStr(upperBound)"
+    result_grp.Channels("IC_Speed_Range1").Values(1) = rangeText
+        "IC_Speed_Range2(kmph)"
+    lowerBound = Int(src_grp_ipc_speed.Channels("").Values(poi2) / 10) * 10
+    upperBound = lowerBound + 10
+    rangeText = CStr(lowerBound) & " - " & CStr(upperBound)"
+    result_grp.Channels("IC_Speed_Range2").Values(1) = rangeText
+    
+end sub
+'===============================================================================================================================================
+
+Sub calculate_KPIs_tv_speed()           'calculate the KPIs related to TV speeds
+
+    dim src_grp_vcan, timeIndex(2)
+    
+    set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+    
+
+    if Mobileye_version = 6 then
+        set src_grp = data.Root.ChannelGroups(obstacle_group1)  'set source group for target data (Mobileye data)
+        set src_chn = src_grp.Channels("ObstacleVelX")
+        
+    else
+    
+      'add mobileye 8 source group and channel here
+      
+    end if
+
+    poi1 = poi_channel.values(1)
+    poi2 = poi_channel.values(2)
+
+  "TV_Speed_POI1"
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("TV_Speed_POI1").Values(1) = Round(ChD(timeIndex(0), src_grp.Name & "/" & src_chn.Name),2) 'set value in results grp
+
+    
+  "TV_Speed_POI2"    
+  
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("TV_Speed_POI2").Values(1) = Round(ChD(timeIndex(1), src_grp.Name & "/" & src_chn.Name),2) 'set value in results grp
+
+  "TV_Speed_Delta"    
+  
+'    timeIndex = ChnFind("Round(Ch(""" & src_grp_sv_speed.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("TV_Speed_Delta").Values(1) =  result_grp.Channels("TV_Speed_POI2").Values(1) - result_grp.Channels("TV_Speed_POI1").Values(1)
+
+
+    Call ChnStatisticsChannelCalc(src_grp.Name & "/" & src_chn.Name, eStatsArithmeticMean + eStatsMinimum + eStatsMaximum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+
+
+    "TV_Speed_Avg"    'average GPS speed in between two POIs
+
+     result_grp.Channels("TV_Speed_Avg").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+    
+    "TV_Speed_Max"    'Max. GPS speed in between two POIs
+
+     result_grp.Channels("TV_Speed_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    
+    "TV_Speed_Min"    'Min. GPS speed in between two POIs
+
+     result_grp.Channels("TV_Speed_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)
+    
+    "TV_Speed_Max_Delta"    'Max. variation in GPS speed in between two POIs
+     result_grp.Channels("TV_Speed_Max_Delta").Values(1) = result_grp.Channels("TV_Speed_Max").Values(1) - result_grp.Channels("TV_Speed_Min").Values(1)
+   
+
+end sub
+'===============================================================================================================================================
+Sub calculate_KPIs_relative_speed()  
+
+    dim src_grp_tgt, src_grp_sv, timeIndex(2), src_chn_tgt, src_chn_sv, src_chn_rel_spd
+    
+    set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+    if Mobileye_version = 6 then
+        set src_grp_tgt = data.Root.ChannelGroups(obstacle_group1)  'set source group for target data (Mobileye data)
+        set src_grp_sv = src_grp.Channels("ObstacleVelX")
+        
+    else
+    
+      'add mobileye 8 source group and channel here
+      
+    end if
+    set src_grp_sv = data.Root.ChannelGroups("Msg3")    'set source grp for SV speed data (PCAN data)
+    set src_chn_sv = src_grp_sv_speed.Channels("Speed")
+    
+    
+    Call ChnSub(src_grp_tgt.Name & "/" & src_chn_tgt.Name, src_chn_sv_speed, "Calculated Channels/Relative Speed")    'calculate the relative velocity
+    
+    set src_grp = Data.Root.ChannelGroups("Calculated Channels")
+    set src_chn = Data.Root.ChannelGroups("Calculated Channels").Channels("Relative Speed")
+    
+    "Rel_Speed_POI1(kmph)"
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi1, 2))
+    result_grp.Channels("Rel_Speed_POI1").Values(1) = Round(ChD(timeIndex(0), src_grp.Name & "/" & src_chn.Name),2) 'set value in results grp
+
+    "Rel_Speed_POI2(kmph)"
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi2, 2))
+    result_grp.Channels("Rel_Speed_POI2").Values(1) = Round(ChD(timeIndex(1), src_grp.Name & "/" & src_chn.Name),2)
+    
+    "Rel_Speed_Delta(kmph)"
+    result_grp.Channels("Rel_Speed_Delta").Values(1) = result_grp.Channels("Rel_Speed_POI2").Values(1) - result_grp.Channels("Rel_Speed_POI1").Values(1)
+    
+    Call ChnStatisticsChannelCalc(src_grp.Name & "/" & src_chn.Name, eStatsArithmeticMean + eStatsMinimum + eStatsMaximum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+
+    "Rel_Speed_Avg(kmph)"
+'  
+    result_grp.Channels("Rel_Speed_Delta").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+    "Rel_Speed_Max(kmph)"
+
+     result_grp.Channels("Rel_Speed_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    "Rel_Speed_Min(kmph)"
+
+     result_grp.Channels("Rel_Speed_Min").Values(1) = Round(StatsResult(eStatsMinimum),2) 
+    
+    "Rel_Speed_Max_Delta(kmph)"
+     result_grp.Channels("Rel_Speed_Min").Values(1) = result_grp.Channels("Rel_Speed_Max").Values(1) - result_grp.Channels("Rel_Speed_Min").Values(1)
+end sub
+'===============================================================================================================================================
+Sub calculate_KPIs_RangeXY() 
+
+    dim timeIndex(2)
+
+    set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+    
+    if Mobileye_version = 6 then
+        set src_grp_tgt = data.Root.ChannelGroups(obstacle_group1)  'set source group for target data (Mobileye data)
+        set src_grp_sv = src_grp.Channels("ObstaclePosX")
+        
+    else
+    
+      'add mobileye 8 source group and channel here
+      
+    end if
+    "RangeX_POI1(m)"
+
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("RangeX_POI1").Values(1) = Round(ChD(timeIndex(0), src_chn),2) 
+    
+    "RangeX_POI2(m)"
+'    result_grp.Channels("RangeX_POI2").Values(1) = src_chn_tgt.Values(poi2)
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("RangeX_POI2").Values(1) = Round(ChD(timeIndex(1), src_chn),2) 
+    
+    "RangeX_Delta(m)"
+    result_grp.Channels("RangeX_Delta").Values(1) = Round(src_chn.Values(timeIndex(1)) - src_chn.Values(timeIndex(0)),2)
+    
+    Call ChnStatisticsChannelCalc(src_grp.Name & "/" & src_chn.Name, eStatsArithmeticMean + eStatsMinimum + eStatsMaximum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+
+    "RangeX_Avg(m)"
+    result_grp.Channels("RangeX_Avg").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+    
+    "RangeX_Max(m)"
+     result_grp.Channels("RangeX_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    
+    "RangeX_Min(m)"
+     result_grp.Channels("RangeX_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)
+
+'==============================================================================================================================================
+    set src_chn = src_grp.Channels("ObstaclePosY")
+    "RangeY_POI1(m)"
+'    result_grp.Channels("RangeY_POI1").Values(1) = src_chn_tgt.Values(poi1)
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("RangeY_POI1").Values(1) = Round(ChD(timeIndex(0), src_chn),2) 
+    "RangeY_POI2(m)"
+'    result_grp.Channels("RangeY_POI2").Values(1) = src_chn_tgt.Values(poi2)
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("RangeY_POI2").Values(1) = Round(ChD(timeIndex(1), src_chn),2) 
+    "RangeY_Delta(m)"
+    result_grp.Channels("RangeY_Delta").Values(1) = Round(src_chn.Values(timeIndex(1)) - src_chn.Values(timeIndex(0)),2)
+    
+    Call ChnStatisticsChannelCalc(src_grp.Name & "/" & src_chn.Name, eStatsArithmeticMean + eStatsMinimum + eStatsMaximum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+
+    "RangeY_Avg(m)"
+    result_grp.Channels("RangeY_Avg").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+    
+    "RangeY_Max(m)"
+     result_grp.Channels("RangeY_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    
+    "RangeY_Min(m)"
+     result_grp.Channels("RangeY_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)
+    
+    "RangeY_Delta_Max(m)"
+    result_grp.Channels("RangeY_Delta_Max").Values(1) = Round(StatsResult(eStatsMaximum),2) - Round(StatsResult(eStatsMinimum),2)
+
+end sub
+'===============================================================================================================================================
+Sub calculate_KPIs_sv_accelX()      'calculate KPIs related to longitudinal acceleration of SV
+
+    dim timeIndex(2)
+    
+    set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+'    set src_grp = data.Root.ChannelGroups("BMC_Acceleration")    'set source grp for SV acceleration data (PCAN data)
+    poi1 = poi_channel.values(1)
+    poi2 = poi_channel.values(2)
+
+    'filter acceleration channel and store to separate channel
+    Call ChnFiltCalc("BMC_Acceleration/t", "BMC_Acceleration/Acceleration_X", "Calculated Channels/SV_Filt_AccelX", "IIR", "Butterworth", "Low pass", 12, 10, 0, 0, 1.2, 25, "Hamming", True, True)
+    
+    set src_grp = Data.Root.ChannelGroups("Calculated Channels")
+    set src_chn = src_grp.Channels("SV_Filt_AccelX")
+
+  "SV_AccelX_POI1"
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("SV_AccelX_POI1").Values(1) = Round(ChD(timeIndex(0), src_chn.Name),2) 'set value in results grp
+
+    
+  "SV_AccelX_POI2"    
+  
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("SV_AccelX_POI2").Values(1) = Round(ChD(timeIndex(1), src_chn.Name),2) 'set value in results grp
+
+
+    "SV_AccelX_Avg"    'average GPS acceleration in between two POIs
+     result_grp.Channels("SV_AccelX_Avg").Values(1) = result_grp.Channels("SV_Speed_Delta").Values(1)/(poi2 - poi1)
+    
+    "SV_AccelX_Max"    'Max. acceleration between two POIs
+     Call ChnStatisticsChannelCalc(src_grp.Name & "/" & src_chn.Name, eStatsMaximum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+     result_grp.Channels("SV_AccelX_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    
+    "SV_AccelX_Min"    'Min. decceleration in between two POIs
+     Call ChnStatisticsChannelCalc(src_grp.Name & "/" & src_chn.Name, eStatsMinimum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+     result_grp.Channels("SV_AccelX_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)
+
+end sub
+'===============================================================================================================================================
+Sub calculate_KPIs_sv_accelY()      'calculate KPIs related to longitudinal acceleration of SV
+
+    dim timeIndex(2)
+    
+    set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+    set src_grp = data.Root.ChannelGroups("BMC_Acceleration")    'set source grp for SV acceleration data (PCAN data)
+    
+    Call ChnFiltCalc("BMC_Acceleration/t", "BMC_Acceleration/Acceleration_Y", "Calculated Channels/SV_Filt_AccelY", "IIR", "Butterworth", "Low pass", 6, 4, 0, 0, 1.2, 25, "Hamming", True, True) 
+    
+    poi1 = poi_channel.values(1)
+    poi2 = poi_channel.values(2)
+    
+    set src_grp = Data.Root.ChannelGroups("Calculated Channels")
+    set src_chn = src_grp.Channels("SV_Filt_AccelY")
+
+  "SV_AccelY_POI1"
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("SV_AccelY_POI1").Values(1) = Round(ChD(timeIndex(0), src_chn.Name),2) 'set value in results grp
+
+  "SV_AccelY_POI2"    
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("SV_AccelY_POI2").Values(1) = Round(ChD(timeIndex, src_chn.Name),2) 'set value in results grp
+
+'    "SV_AccelX_Mean"    'average GPS acceleration in between two POIs
+     Call ChnStatisticsChannelCalc(src_grp.Name & "/" & src_chn.Name, eStatsArithmeticMean + eStatsMaximum + eStatsMinimum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+''     MsgBox "Mean Accel = " & Round(StatsResult(eStatsArithmeticMean),2)
+     result_grp.Channels("SV_AccelY_Mean").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+
+'    "SV_AccelY_Avg"    'average GPS acceleration in between two POIs
+'
+'     result_grp.Channels("AccelY_Avg").Values(1) = result_grp.Channels("SV_Speed_Delta").Values(1)/(poi2 - poi1)
+    
+    "SV_AccelY_Max"    'Max. acceleration between two POIs
+     Call ChnStatisticsChannelCalc("Calculated Channels/Filtered_AccelY", eStatsMaximum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("SV_AccelY_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    
+    "SV_AccelY_Min"    'Min. decceleration in between two POIs
+     Call ChnStatisticsChannelCalc("Calculated Channels/Filtered_AccelY", eStatsMinimum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("SV_AccelY_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)
+
+end sub
+'===============================================================================================================================================
+Sub calculate_KPIs_tv_accel()      'calculate KPIs related to longitudinal acceleration of TV
+
+    dim timeIndex(2)
+    
+    set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+'    set src_grp_tgt = data.Root.ChannelGroups(obstacle_number)  'set source gep for target data (Mobileye data)
+'    set src_chn_tgt = src_grp_tgt.Channels("Object_Accel_X")
+
+    poi1 = poi_channel.values(1)
+    poi2 = poi_channel.values(2)
+
+    if Mobileye_version = 6 then
+        set src_grp = data.Root.ChannelGroups(obstacle_group1)  'set source group for target data (Mobileye data)
+        set src_chn = src_grp.Channels("Object_Accel_X")
+        
+    else
+    
+      'add mobileye 8 source group and channel here
+      
+    end if
+    
+    Call ChnFiltCalc(src_grp.Name & "/t", src_chn.Name, "Calculated Channels/SV_Filt_AccelY", "IIR", "Butterworth", "Low pass", 12, 10, 0, 0, 1.2, 25, "Hamming", True, True)
+  
+    src_grp = Data.Root.ChannelGroups("Calculated Channels")
+    src_chn = src_grp.Channels("SV_Filt_AccelY")
+  
+  "TV_Accel_POI1"
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("TV_Accel_POI1").Values(1) = Round(ChD(timeIndex(0), src_chn.Name),2) 'set value in results grp
+
+    
+  "TV_Accel_POI2"
+  
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_grp.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("TV_Accel_POI2").Values(1) = Round(ChD(timeIndex(1), src_chn.Name),2) 'set value in results grp
+
+
+'    "TV_Accel_Mean"    'average GPS speed in between two POIs
+'     Call ChnStatisticsChannelCalc(src_grp_tgt & "/" & src_chn_tgt, eStatsArithmeticMean, poi1, poi2, False, False, False, "NameName")
+'     MsgBox "Mean Accel = " & Round(StatsResult(eStatsArithmeticMean),2)
+'     result_grp.Channels("TV_Accel_Mean").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+
+     Call ChnStatisticsChannelCalc(src_grp.Name & "/" & src_chn.Name, eStatsArithmeticMean + eStatsMaximum + eStatsMinimum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+
+    "TV_Accel_Avg"    'average GPS speed in between two POIs
+     result_grp.Channels("TV_Accel_Avg").Values(1) = result_grp.Channels("TV_Speed_Delta").Values(1)/(poi2 - poi1)
+    
+    "TV_Accel_Max"    'Max. acceleration between two POIs
+
+     result_grp.Channels("TV_Accel_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    
+    "TV_Accel_Min"    'Min. decceleration in between two POIs
+
+     result_grp.Channels("TV_Accel_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)
+
+end sub
+'===============================================================================================================================================
+sub calculate_KPIs_timegap()
+
+    dim src_grp_tgt, src_grp_sv, src_grp_vcan, timeIndex, sv_speed, distance_x, src_chn_sv, src_chn_tgt, timeIndex(2)
+    
+    set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+    set src_grp_tgt = data.Root.ChannelGroups(obstacle_group1)  'set source gep for target data (Mobileye data)
+    set src_grp_sv = data.Root.ChannelGroups("Msg3")    'set source grp for SV speed data (PCAN data)
+    set src_chn_sv = src_grp_sv.Channels("Speed")
+    set src_chn_tgt = src_grp_tgt.Channels("ObstaclePosX")
+
+    poi1 = poi_channel.values(1)
+    poi2 = poi_channel.values(2)
+    
+    
+   Call ChnDiv(src_grp_tgt & "/" & src_chn_tgt, src_grp_sv & "/" & src_chn_sv, "Calculated Channels/Timegap") 'calculate time gap channel using division function
+   Call ChnRangeLimit("Calculated Channels/Timegap", -10, 10, "Calculated Channels/Timegap")                  'limit time gap values from -10 to 10 sec range to avoid high values
+   set src_grp =  Data.Root.ChannelGroups("Calculated Channels")
+   set src_chn = src_grp.Channels("Timegap")
+  
+  "Timegap_POI1"
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_chn_sv.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel of sv
+    result_grp.Channels("Timegap_POI1").Values(1)  = Round(ChD(timeIndex(0), src_chn.Name),2)              'find the speed of the SV
+         
+    
+  "Timegap_POI2"    
+  
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_chn_sv.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel of sv
+    result_grp.Channels("Timegap_POI2").Values(1)  = Round(ChD(timeIndex(1), src_chn.Name),2)                    'find the speed of the SV
+
+  "Timegap_Delta"    
+    result_grp.Channels("Timegap_Delta").Values(1) =  src_chn.Values(timeIndex(1)) - src_chn.Values(timeIndex(0))
+    
+  "Timegap_Avg"    'average timegap in between two POIs
+     Call ChnStatisticsChannelCalc("Calculated Channels/Timegap", eStatsArithmeticMean + eStatsMaximum + eStatsMinimum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+     result_grp.Channels("Timegap_Avg").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+    
+  "Timegap_Max"    'Max. GPS speed in between two POIs
+     result_grp.Channels("Timegap_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    
+  "Timegap_Min"    'Min. GPS speed in between two POIs
+     result_grp.Channels("SV_Speed_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)
+    
+  "Timegap_Max_Delta"    'Max. variation in GPS speed in between two POIs
+     result_grp.Channels("Timegap_Max_Delta").Values(1) = Round(StatsResult(eStatsMaximum) - StatsResult(eStatsMinimum))
+    
+end sub
+''===============================================================================================================================================
+sub calculate_KPIs_ttc()
+
+    dim timeIndex(2)
+    
+    set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+    set src_grp_tgt = data.Root.ChannelGroups(obstacle_number)         'set source gep for target data (Mobileye data)
+    set src_chn_tgt = src_grp_tgt.Channels("ObstaclePosX")
+    set src_grp_sv = data.Root.ChannelGroups("Msg3")                   'set source grp for SV speed data (PCAN data)
+    set src_chn_sv = src_grp_sv_speed.Channels("Speed")
+    
+    Call ChnDiv(src_grp_tgt & "/" & src_chn_tgt, "Calculated Channels/Relative Speed", "Calculated Channels/TTC") 'calculate TTC using division function
+    
+    set src_grp =  Data.Root.ChannelGroups("Calculated Channels")
+    set src_chn = src_grp.Channels("TTC")
+  "TTC_POI1"
+    timeIndex(0) = ChnFind("Round(Ch(""" & src_grp_sv.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel of sv
+    result_grp.Channels("TTC_POI1").Values(1)  = Round(ChD(timeIndex(0), "Calculated Channels/TTC"),2)              'find the speed of the SV
+    
+  "TTC_POI2"    
+    timeIndex(1) = ChnFind("Round(Ch(""" & src_grp_sv.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel of sv
+    result_grp.Channels("TTC_POI2").Values(1)  = Round(ChD(timeIndex(1), "Calculated Channels/TTC"),2)                    'find the speed of the SV
+
+  "TTC_Delta"    
+'    timeIndex = ChnFind("Round(Ch(""" & src_grp_sv_speed.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("TTC_Delta").Values(1) =  src_chn.Values(timeIndex(1)) - src_chn.Values(timeIndex(0))
+
+  "TTC_Avg"    'average timegap in between two POIs
+     Call ChnStatisticsChannelCalc("Calculated Channels/TTC", eStatsArithmeticMean + eStatsMaximum + eStatsMinimum, timeIndex(0), timeIndex(1), False, False, False, "NameName")
+     result_grp.Channels("TTC_Avg").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+    
+  "TTC_Max"    'Max. GPS speed in between two POIs
+'     Call ChnStatisticsChannelCalc("Calculated Channels/TTC", eStatsMaximum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("TTC_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    
+  "TTC_Min"    'Min. GPS speed in between two POIs
+'     Call ChnStatisticsChannelCalc("Calculated Channels/TTC", eStatsMinimum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("TTC_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)
+    
+  "TTC_Max_Delta"    'Max. variation in GPS speed in between two POIs
+     result_grp.Channels("TTC_Max_Delta").Values(1) = result_grp.Channels("TTC_Max").Values(1) - result_grp.Channels("TTC_Min").Values(1)
+   
+  "TTC_SD"           'Standard Deviation in GPS speed in between two POIs
+     Call ChnStatisticsChannelCalc("Calculated Channels/TTC", eStatsStandardDeviation, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("Timegap_SD").Values(1) = Round(StatsResult(eStatsStandardDeviation),2)
+
+end sub
+'===============================================================================================================================================
+Sub calculate_KPIs_jerkX()      'calculate KPIs related to longitudinal acceleration of SV
+
+    dim grp, src_grp_tgt, src_grp_sv, src_grp_vcan, timeIndex, user_input_grp, src_chn_sv, src_chn_tgt
+    
+    set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+    set src_grp_sv = data.Root.ChannelGroups("BMC_Acceleration")    'set source grp for SV acceleration data (PCAN data)
+
+    set src_grp_tgt = data.Root.ChannelGroups("Calculated Channels")  'set source gep for target data (Mobileye data)
+    set src_chn_tgt = src_grp_tgt.Channels("JerkX")
+'    set src_chn_tgt = src_grp_tgt.Channels("")
+    poi1 = poi_channel.values(1)
+    poi2 = poi_channel.values(2)
+
+    'filter jerk
+    Call ChnFiltCalc("BMC_Acceleration/t", "BMC_Acceleration/Acceleration_X", "Calculated Channels/JerkX", "IIR", "Butterworth", "Low pass", 6, 4, 0, 0, 1.2, 25, "Hamming", True, True)
+    'calculate derivative
+    Call ChnDeriveCalc("BMC_Acceleration/t", "Calculated Channels/JerkX", "Calculated Channels/JerkX")
+    'calculate the absolute values channel of jerk
+    Call Calculate ("Ch(""Calculated Channels/Absolute_JerkX"")= Abs(Ch(""Calculated Channels/JerkX""))")
+
+  "JerkX_POI1"
+  
+    timeIndex = ChnFind("Round(Ch(""" & src_grp_sv.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("JerkX_POI1").Values(1) = Round(ChD(timeIndex, src_grp_tgt.Name & "/" & src_chn_tgt.Name),2) 'set value in results grp
+
+  "JerkX_POI2"    
+  
+    timeIndex = ChnFind("Round(Ch(""" & src_grp_sv.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("JerkX_POI2").Values(1) = Round(ChD(timeIndex, src_grp_tgt.Name & "/" & src_chn_tgt.Name),2) 'set value in results grp
+
+    "JerkX_RMS"    'RMS Jerk in X-direction
+     Call ChnStatisticsChannelCalc("Calculated Channels/JerkX", eStatsSquareMean, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("JerkX_RMS").Values(1) = Round(StatsResult(eStatsSquareMean),2)
+
+    "JerkX_MAV"    'Mean Absolute Jerk in X-direction
+     Call ChnStatisticsChannelCalc("Calculated Channels/Absolute_JerkX", eStatsArithmeticMean, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("JerkX_MAV").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+
+    "JerkX_Max"    'Max. acceleration between two POIs
+     Call ChnStatisticsChannelCalc("Calculated Channels/JerkX", eStatsMaximum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("JerkX_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    
+    "JerkX_Min"    'Min. decceleration in between two POIs
+     Call ChnStatisticsChannelCalc("Calculated Channels/JerkX", eStatsMinimum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("JerkX_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)
+
+end sub
+
+'===========================================================================================================================================
+Sub calculate_KPIs_jerkY()      'calculate KPIs related to longitudinal acceleration of SV
+
+    dim grp, src_grp_tgt, src_grp_sv, src_grp_vcan, timeIndex, src_chn_sv, src_chn_tgt
+    
+    set result_grp = data.Root.ChannelGroups("KPIs")                   'SET destination grp
+    set src_grp_sv = data.Root.ChannelGroups("BMC_Acceleration")    'set source grp for SV acceleration data (PCAN data)
+
+    set src_grp_tgt = data.Root.ChannelGroups("Calculated Channels")  'set source gep for target data (Mobileye data)
+    set src_chn_tgt = src_grp_tgt.Channels("JerkY")
+    
+    poi1 = poi_channel.values(1)
+    poi2 = poi_channel.values(2)
+
+    'filter jerk
+    Call ChnFiltCalc("BMC_Acceleration/t", "BMC_Acceleration/Acceleration_Y", "Calculated Channels/JerkY", "IIR", "Butterworth", "Low pass", 6, 4, 0, 0, 1.2, 25, "Hamming", True, True)
+    'calculate derivative
+    Call ChnDeriveCalc("BMC_Acceleration/t", "Calculated Channels/JerkY", "Calculated Channels/JerkY")
+
+    'calculate the absolute values channel of jerk
+    Call Calculate ("Ch(""Calculated Channels/Absolute_JerkY"")= Abs(Ch(""Calculated Channels/JerkY""))")
+
+  "JerkY_POI1"
+  
+    timeIndex = ChnFind("Round(Ch(""" & src_grp_sv.Name & "/t""),2) =" & Round(poi1, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("JerkY_POI1").Values(1) = Round(ChD(timeIndex, src_grp_tgt.Name & "/" & src_chn_tgt.Name),2) 'set value in results grp
+
+  "JerkY_POI2"    
+  
+    timeIndex = ChnFind("Round(Ch(""" & src_grp_sv.Name & "/t""),2) =" & Round(poi2, 2))     'find index at which the time value is present in the timne channel
+    result_grp.Channels("JerkY_POI2").Values(1) = Round(ChD(timeIndex, src_grp_tgt.Name & "/" & src_chn_tgt.Name),2) 'set value in results grp
+
+    "JerkY_RMS"    'RMS Jerk in X-direction
+     Call ChnStatisticsChannelCalc("Calculated Channels/JerkY", eStatsSquareMean, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("RMS_JerkX").Values(1) = Round(StatsResult(eStatsSquareMean),2)
+
+    "JerkY_MAV"    'Mean Absolute Jerk in X-direction
+     Call ChnStatisticsChannelCalc("Calculated Channels/Absolute_JerkY", eStatsArithmeticMean, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("MAV_JerkX").Values(1) = Round(StatsResult(eStatsArithmeticMean),2)
+
+    "JerkY_Max"    'Max. acceleration between two POIs
+     Call ChnStatisticsChannelCalc("Calculated Channels/JerkY", eStatsMaximum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("JerkY_Max").Values(1) = Round(StatsResult(eStatsMaximum),2)
+    
+    "JerkY_Min"    'Min. decceleration in between two POIs
+     Call ChnStatisticsChannelCalc("Calculated Channels/JerkY", eStatsMinimum, poi1, poi2, False, False, False, "NameName")
+     result_grp.Channels("JerkY_Min").Values(1) = Round(StatsResult(eStatsMinimum),2)
+
+end sub
+'===============================================================================================================================================
+
+Function find_time_index(poi, group_name, y_channel_name)
+
+    Dim group, y_channel, x_channel, temp
+
+    Set x_channel = group_name.Channels("t")
+'
+'    ' Check if both channels are found, if not exit the function
+    If y_channel or x_channel Is Nothing Then
+    
+        MsgBox "The data channel: " & y_channel.Name & "OR the corresponding time channel was not found"
+        Exit Function
+    End If
+'
+''    ' Use ChnFind procedure to find the index of the value assigned to the variable targetTime
+''
+'    find_time_index = ChnFind("Round(Ch(""" & group_name.Name & "/t""), 3) = " & Round(poi, 3))
+
+    temp = ChnFind("Round(Ch(""" & group_name.Name & "/t""), 2) = " & Round(poi, 2))
+'    find_time_index = ChnFind("Round(Ch(""" & group_name.Name & "/t""), 2) = " & Round(poi, 2))
+
+    if temp = 0 then
+    
+      find_time_index = ChnFind("Round(Ch(""" & group_name.Name & "/t""), 2) = " & Round(poi+0.01, 2))
+      
+'      MsgBox((x_channel.Size))
+'      MsgBox(y_channel.name)
+      
+    else
+    
+      find_time_index = temp
+      
+    end if  
+    
+    if find_time_index = 0 then
+ 
+    end if
+    
+End Function

@@ -1,0 +1,89 @@
+Day,Time,Critical,System,Weather,Light,Road,Latitude,Longitude,Event Code,Odometer,Comment,BLF&MF4&Video Filename,Road Curvature
+18-09-2025,14:51,5,ALC,Rain,Day,Highway,0,0,ACC2,4357, ,,
+18-09-2025,14:51,5,LCA,Rain,Day,Highway,0,0,,4357, ,,
+18-09-2025,14:52,5,RCTA,Rain,Day,Highway,0,0,,4357, alok look here,ADAS_25_07_25_Part_09_pune city - 25_7_2025 – 11_39_07_Part000,Ghat
+18-09-2025,14:52,5,DOW,Rain,Day,Highway,0,0,,4357, look here,Trigger - 2025_09_18 - 15_09_59,
+18-09-2025,14:52,5,ALC,Rain,Day,Highway,0,0,,4357, dont look here,,
+18-09-2025,14:53,5,BSM,Rain,Day,Highway,0,0,,4357, look at 14.55,,
+18-09-2025,15:02,5,AEB,Rain,Day,Highway,0,0,,4357,1501 timer,Trigger - 2025_09_18 - 15_09_60,
+18-09-2025,15:10,1,AEB,Sun,Night,Highway,0,0,,4357, hiiiiiiiiiii,,
+18-09-2025,15:10,3,BSM,Rain,Night,Highway,0,0,,4357, New trigger,,
+18-09-2025,15:12,2,LCA,Rain,Night,Highway,0,0,,4357, ndfkcjsb,,
+18-09-2025,15:31,2,LCA,Rain,Night,Highway,0,0,,4357, 1st comment,,
+18-09-2025,15:31,2,LCA,Rain,Night,Highway,0,0,,4357, 2nd comment,,
+18-09-2025,15:50,2,LCA,Rain,Night,Highway,0,0,,4357, ascf,,
+18-09-2025,16:13,2,LCA,Rain,Night,Highway,0,0,,4357, ,,
+18-09-2025,16:15,2,LCA,Rain,Night,Highway,18.7884,73.77449,,4357, weit lat long,Trigger - 2025_09_18 - 15_09_61,
+19-09-2025,10:11,2,LCA,Rain,Night,Highway,18.78838,73.77432,,4357, 1st trigger,,
+19-09-2025,10:11,2,R_AEB,Rain,Night,Highway,18.78837,73.77432,,4357, 2nd trigger,,
+19-09-2025,10:11,2,R_AEB,Rain,Night,Highway,18.78836,73.77431,,4357, xx,,
+19-09-2025,10:12,2,LCA,Rain,Night,Highway,18.78836,73.77432,,4357,h trigger,,
+19-09-2025,11:31,3,LCA,Sun,Night,Interurban,18.79769,73.80196,,31783,TRIAL EVENT,,
+19-09-2025,11:40,3,LCA,Sun,Night,Interurban,18.7984,73.79624,lca,31783, Merging to main lane,,
+19-09-2025,11:41,4,ACC,Sun,Night,Interurban,18.79846,73.79315,ACC_01,31783, ego accelerating,,
+19-09-2025,11:41,4,AEB,Sun,Night,Interurban,18.79828,73.78992,AEB,31783, CROSSING ,,
+19-09-2025,11:42,3,ACC,Sun,Night,Interurban,18.79804,73.78617,,31783, TARGET FOLLOW,,
+19-09-2025,11:43,3,LDW,Sun,Night,Interurban,18.79762,73.77892,ldw_001,31783,FP right,,
+19-09-2025,11:44,3,ACC,Sun,Night,Interurban,18.79579,73.77347,lACC_02,31783, ACC on cuerve,,
+19-09-2025,11:44,3,BSM,Sun,Night,Interurban,18.79441,73.77165,BSM_91,31783, EGO OVERTAKING TARGET,,
+19-09-2025,11:44,3,RCTA,Sun,Night,Interurban,18.79286,73.77216,BSM_91,31783, turingg at junction,,
+19-09-2025,11:45,3,ACC,Sun,Night,Interurban,18.79158,73.77311,BACC,31783, speed vraker,,
+19-09-2025,11:45,3,AEB,Sun,Night,Interurban,18.79045,73.77394,aeb,31783, crossing ,,
+19-09-2025,11:45,4,PDC,Sun,Night,Interurban,18.78858,73.77528,,31783, speed braker,,
+19-09-2025,11:46,4,AEB,Sun,Night,Interurban,18.78834,73.77513,,31783, target crossing,,
+19-09-2025,11:46,4,APA,Sun,Night,Interurban,18.78797,73.77454,,31783, gioing to park,,
+19-09-2025,11:47,4,RCTA,Sun,Night,Interurban,18.78803,73.77454,RCTA,31783, Reverse parking,,
+19-09-2025,12:36,4,ACC,Sun,Night,Interurban,18.78828,73.77424,RCTA,31783, 1st inuterurbamn,,
+19-09-2025,12:36,4,ACC,Sun,Cloudy,Interurban,18.78829,73.77424,RCTA,31783,2nd inururban,,
+19-09-2025,12:36,4,ACC,Sun,Cloudy,Interurban,18.78831,73.77424,,31783, 3rd,,
+19-09-2025,12:39,4,R_AEB,Sun,Cloudy,City,18.78829,73.77423,,31783,xaxaxa,,
+19-09-2025,12:41,4,R_AEB,Sun,Cloudy,Highway,18.78828,73.77427,,31783, kjhbiusdf,,
+19-09-2025,12:43,4,R_AEB,Sun,Cloudy,Highway,18.78834,73.77432,,31783, jbj,,
+19-09-2025,12:43,4,R_AEB,Sun,Cloudy,Interurban,18.78834,73.77432,,31783, knk,,
+19-09-2025,12:44,4,R_AEB,Sun,Cloudy,City,18.78834,73.77431,,31783, m ,,
+19-09-2025,12:44,4,BSM,Sun,Cloudy,Interurban,18.78833,73.77431,,31783, ,,
+19-09-2025,12:44,4,R_AEB,Sun,Day,Highway,18.78833,73.77431,,31783, ibi,,
+19-09-2025,13:30,4,ALC,Sun,Day,Highway,18.79128,73.77321,LAC,31783, lane merging start,,
+19-09-2025,13:34,4,ACC,Sun,Day,Interurban,18.79769,73.77947,acc,31783, target follow,,
+19-09-2025,13:35,4,LDW,Sun,Day,Interurban,18.79816,73.78682,,31783, DASHED LANE,,
+19-09-2025,13:36,4,LDP,Sun,Day,Interurban,18.79864,73.79485,,31783, LCF,,
+19-09-2025,13:37,4,LDW,Sun,Day,Interurban,18.79832,73.79774,,31783, LDW,,
+19-09-2025,13:38,4,LDW,Sun,Day,Interurban,18.79718,73.80711,,31783,,,
+19-09-2025,13:39,4,ACC,Sun,Day,City,18.79767,73.80221,,31783, ACC REATECT TO BIKE,,
+19-09-2025,13:39,4,FCW,Sun,Day,City,18.79779,73.80134,,31783, ONCOMING,,
+19-09-2025,13:41,4,BSM,Sun,Day,City,18.7984,73.79257,,31783, bsd LEFT TARGET,,
+19-09-2025,13:41,4,ACC,Sun,Day,City,18.79832,73.79109,,31783, ACC OVERRIDE,,
+19-09-2025,13:42,4,LDW,Sun,Day,City,18.79774,73.78162,LDW_001,31783, LDW,,
+19-09-2025,13:43,4,ACC,Sun,Day,City,18.79743,73.77629,,31783, CCRM,,
+19-09-2025,13:43,4,BSM,Sun,Day,Highway,18.79653,73.77439,BSM_001,31783, LEFT,,
+19-09-2025,13:44,4,BSM,Sun,Day,Highway,18.79435,73.77123,,17, JUNCTION,,
+19-09-2025,13:45,4,LDW,Sun,Day,Highway,18.79536,73.77279,,17, LDW,,
+19-09-2025,13:45,4,ACC,Sun,Day,Highway,18.79749,73.77627,,17, CCRM ON CURVE,,
+19-09-2025,13:46,4,ACC,Sun,Day,Highway,18.79776,73.78082,,17, START ON CRUISIN,,
+19-09-2025,13:47,3,ACC,Sun,Day,Interurban,18.79832,73.79008,,17, ,,
+19-09-2025,13:48,3,ACC,Sun,Day,Interurban,18.79824,73.78975,,CC, CRUSING,,
+19-09-2025,13:49,3,ACC,Sun,Day,Interurban,18.79792,73.78451,,19.2, CCRM,,
+19-09-2025,13:49,3,ACC,Sun,Day,Interurban,18.79788,73.78388,,19.2, ,,
+19-09-2025,13:49,3,BSM,Sun,Day,Interurban,18.79763,73.77986,,19.2, BSM LEFT,,
+19-09-2025,13:49,3,BSM,Sun,Day,Interurban,18.79755,73.7789,,19.2, BSF LEFT,,
+19-09-2025,13:50,3,ALC,Sun,Day,Interurban,18.79561,73.77324,,19.2,FP,,
+19-09-2025,13:52,3,BSM,Sun,Day,Highway,18.79093,73.77358,,21.6, BSDM LEFT,,
+19-09-2025,13:52,3,BSM,Sun,Day,Highway,18.78927,73.77477,BSM_02,21.6, BSM LEFT,,
+19-09-2025,13:53,3,BSM,Sun,Day,Interurban,18.78845,73.77528,,21.6, JUNCTION,,
+26-09-2025,15:47,3,BSM,Sun,Day,Interurban,18.79189,73.77287,,21.6, ,,
+10-10-2025,11:25,1,SPA,Sun,Day,City,0,0,,21.6, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Straight
+10-10-2025,11:30,1,SPA,Sun,Day,City,0,0,,21.6, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Straight
+10-10-2025,15:05,1,ACC,Sun,Day,City,18.79022,73.77392,,16274, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Curved
+10-10-2025,15:06,1,LKA,Sun,Day,City,18.79357,73.77145,,16274, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Curved
+10-10-2025,15:06,1,HBA,Sun,Day,City,18.79464,73.77179,,16274, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Curved
+10-10-2025,15:07,1,HBA,Sun,Day,Interurban,18.79594,73.77353,,0, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,S-Bend
+10-10-2025,15:07,1,SPA,Sun,Day,City,18.79751,73.7769,,0, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Ghat
+10-10-2025,15:08,1,APA,Sun,Day,City,18.79778,73.7812,,0, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Ghat
+10-10-2025,15:08,1,iACC,Sun,Day,City,18.79804,73.78577,,0, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Ghat
+10-10-2025,15:09,1,ALC,Sun,Day,Highway,18.7984,73.79192,,0, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Straight
+10-10-2025,15:10,1,,Sun,Day,Highway,18.79822,73.7981,,0, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Straight
+10-10-2025,15:11,1,TSI,Sun,Day,Highway,18.79849,73.79447,,0, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Curved
+10-10-2025,15:12,3,LCF,Rain,Night,Highway,18.79791,73.78475,,0, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Ghat
+10-10-2025,15:13,4,LCF,Fog,Cloudy,Interurban,18.79759,73.77949,,0, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,Curved
+10-10-2025,15:13,2,FCW,Fog,Cloudy,City,18.79586,73.77359,,0, ,Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,S-Bend
+10-10-2025,15:49,2,FCW,Fog,Cloudy,City,0,0,,0, ,C:\Users\IN001033\Desktop\Alok\ADAS\Projects\Live\FoT JSW\Tagging tool\measurement file\{YEAR}_{MONTH}_{DAY}\EVENTS\Trigger - {YEAR}_{MONTH}_{DAY} - {HOUR}_{MINUTE}_{SECOND}.MF4,S-Bend
