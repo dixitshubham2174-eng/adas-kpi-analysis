@@ -225,7 +225,7 @@ FEATURE_KPI_DEFS = {
         10: ("TSR_KPI_010", "Redundancy Consistency Rate"),
         11: ("TSR_KPI_011", "Redundancy Activation Rate"),
         12: ("TSR_KPI_012", "% of time TSR was not able to detect any Speed Limit"),
-        13: ("TSR_KPI_013", "Camera–Map Speed Limit Decay Time"),
+        13: ("TSR_KPI_013", "Camera-Map Speed Limit Decay Time"),
         14: ("TSR_KPI_014", "Duration for which new traffic sign is displayed on IPC")
     },
 

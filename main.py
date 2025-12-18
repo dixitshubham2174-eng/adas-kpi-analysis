@@ -80,9 +80,9 @@ EXCEL_COLUMNS = [
     "Avg. Yaw Rate [deg/s]", "Max. Yaw Rate [deg/s]", "Min. Yaw Rate [deg/s]"
 ]
 
-# ---------------------------
+
 # Helper functions
-# ---------------------------
+
 def butter_lowpass_filter(data, cutoff, fs, order=4):
     try:
         arr = np.asarray(data, dtype=float)
@@ -185,9 +185,9 @@ def scan_obstacles(df, timestamp, max_ids=16, lane_threshold=1.8):
             active_objects.append({'id': str(i), 'x': dx, 'y': dy})
     return active_objects
 
-# ---------------------------
+
 # Preprocess signals
-# ---------------------------
+
 def preprocess_signals(df, fs, obs_num, feature):
     col_sv_spd = find_col(df, [CHANNELS['SV_Speed_GPS'], 'Msg3\\Speed', 'Speed'])
     col_sv_set = find_col(df, [CHANNELS['SV_Set_Speed'], 'Set_Speed', 'ACC_Set'])
@@ -311,9 +311,9 @@ def preprocess_signals(df, fs, obs_num, feature):
 
     return df, signal_map, col_map
 
-# ---------------------------
+
 # KPI helper
-# ---------------------------
+
 def select_columns_for_kpi(kpi_desc):
     kpi_desc = kpi_desc.lower()
     cols = set()
@@ -431,9 +431,9 @@ def compute_kpi_values(feature, kpi_num, df_slice):
 
     return out
 
-# ---------------------------
+
 # Streamlit UI
-# ---------------------------
+
 st.set_page_config(page_title="ADAS KPI Analysis", layout="wide")
 st.title("Multi-feature ADAS KPI Analysis (KPI v3 + CSV metadata)")
 
@@ -460,9 +460,9 @@ if not original_mf4_name:
     original_mf4_name = os.path.basename(tmp_path)
 original_mf4_name = str(original_mf4_name).strip()
 
-# ---------------------------
+
 # Optional: metadata CSV(s)
-# ---------------------------
+
 csv_files = st.file_uploader(
     "Upload metadata CSV(s) (contains 'BLF&MF4&Video Filename' column)",
     type=["csv"],
@@ -543,9 +543,9 @@ if csv_files:
 else:
     csv_cols = []
 
-# ---------------------------
+
 # Optional video: convert non-MP4 -> MP4 (ffmpeg) + player with draggable frame-accurate progress bar
-# ---------------------------
+
 st.write("### Optional: Upload/Play video (drag progress bar to seek to frames)")
 
 video_file = st.file_uploader("Upload video file", type=["mp4","mov","avi","mkv","webm","ogg","ogv","flv"], accept_multiple_files=False)
@@ -882,7 +882,7 @@ if video_file is not None:
         }})();
         </script>
         """
-        components.html(video_html, height=900, scrolling=False)
+        components.html(video_html, height=1080, scrolling=False)
 
     # cleanup temp files (converted/orig)
     try:
@@ -897,9 +897,9 @@ if video_file is not None:
         pass
 
 
-# ---------------------------
+
 # Load MF4 -> DataFrame
-# ---------------------------
+
 try:
     mdf = MDF(tmp_path)
     df = mdf.to_dataframe(time_from_zero=True)
@@ -917,9 +917,9 @@ except Exception:
     fs = 100.0
 st.write(f"Loaded {len(df)} samples @ {fs:.1f} Hz")
 
-# ---------------------------
+
 # Sidebar
-# ---------------------------
+
 with st.sidebar:
     selected_feature = st.selectbox("Select Feature", FEATURES, index=0)
     kpi_display = get_kpi_display_list(selected_feature)
@@ -935,9 +935,9 @@ with st.sidebar:
     me_version = st.text_input("Mobileye Version (6/8)", value="6")
     show_debug = st.checkbox("Show debug diagnostics (jerk/acc stats)", value=False)
 
-# ---------------------------
+
 # Obstacle selection
-# ---------------------------
+
 obs_num = "1"
 if selected_feature in ['ACC', 'iACC', 'SPA', 'ALCA', 'HBA']:
     st.write("### Obstacle scan")
@@ -968,15 +968,15 @@ if selected_feature in ['ACC', 'iACC', 'SPA', 'ALCA', 'HBA']:
     else:
         st.info("No obstacles detected. Using default ID = 1")
 
-# ---------------------------
+
 # Preprocess signals
-# ---------------------------
+
 with st.spinner("Preprocessing signals..."):
     df, signal_map, col_map = preprocess_signals(df, fs, obs_num, selected_feature)
 
-# ---------------------------
+
 # Plotting signals
-# ---------------------------
+
 feature_signals = FEATURE_SIGNAL_MAP.get(selected_feature, [])
 available_signals = []
 for sig in feature_signals:
@@ -1030,9 +1030,9 @@ if selected_signals:
 else:
     st.warning("No signals selected for plotting")
 
-# ---------------------------
+
 # Debug
-# ---------------------------
+
 if show_debug:
     st.write("### Debug diagnostics (jerk & accel summaries)")
 
@@ -1057,9 +1057,9 @@ if show_debug:
     cols_dbg2[1].write("**Jerk_Y**"); cols_dbg2[1].write(col_stats('Jerk_Y'))
     cols_dbg2[2].write("**SV_Accel_Y_raw**"); cols_dbg2[2].write(col_stats('SV_Accel_Y_raw'))
 
-# ---------------------------
+
 # Persistent Analysis UI
-# ---------------------------
+
 if 'analysis_started' not in st.session_state:
     st.session_state.analysis_started = False
 if 'analysis_saved' not in st.session_state:
