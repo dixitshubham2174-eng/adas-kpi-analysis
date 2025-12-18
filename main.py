@@ -443,6 +443,11 @@ if uploaded_file is None:
     st.info("Please upload an MF4/MDF file to begin.")
     st.stop()
 
+# Safety check: ensure uploaded_file is not None before accessing attributes
+if uploaded_file is None or not hasattr(uploaded_file, 'name'):
+    st.error("File upload error. Please try uploading the file again.")
+    st.stop()
+
 with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(uploaded_file.name)[1]) as tmp:
     tmp.write(uploaded_file.read())
     tmp_path = tmp.name
